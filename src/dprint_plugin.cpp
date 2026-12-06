@@ -257,7 +257,26 @@ bool merge_global_options(const llvm::json::Object &global,
     }
   }
 
-  (void)global.find("newLineKind");
+  if (auto it = global.find("newLineKind");
+      it != global.end() && !it->second.getAsNull() &&
+      options.find("LineEnding") == options.end()) {
+    auto kind = it->second.getAsString();
+    if (!kind) {
+      diagnostics.push_back({"newLineKind", "Expected a string"});
+    } else if (*kind == "lf" || *kind == "system") {
+      // a Wasm plugin has no host system, so "system" is LF like dprint's
+      // Rust plugins
+      options["LineEnding"] = "LF";
+    } else if (*kind == "crlf") {
+      options["LineEnding"] = "CRLF";
+    } else if (*kind != "auto") {
+      diagnostics.push_back(
+          {"newLineKind", "Expected \"auto\", \"lf\", \"crlf\" or \"system\""});
+    }
+    // "auto" keeps clang-format's default, which uses the file's most common
+    // line ending
+  }
+
   return tab_width_from_indent;
 }
 

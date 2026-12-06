@@ -238,3 +238,34 @@ OBJC
   [ "$status" -eq 1 ]
   [[ "$output" == *"Filesystem-dependent clang-format style discovery is not supported (BasedOnStyle)"* ]]
 }
+
+@test "dprint CLI maps newLineKind to LineEnding" {
+  local crlf_path="$BATS_TEST_TMPDIR/crlf.cpp"
+  local lf_path="$BATS_TEST_TMPDIR/lf.cpp"
+  printf 'void f(){\r\nif(x){\r\ny();\r\n}\r\n}\r\n' > "$crlf_path"
+  printf 'void f(){\nif(x){\ny();\n}\n}\n' > "$lf_path"
+
+  assert_matches_clang_format \
+    "$crlf_path" \
+    '{BasedOnStyle: LLVM, LineEnding: LF}' \
+    '
+  "newLineKind": "lf",
+  "clangFormat": { "BasedOnStyle": "LLVM" }'
+  [[ "$output" != *$'\r'* ]]
+
+  assert_matches_clang_format \
+    "$lf_path" \
+    '{BasedOnStyle: LLVM, LineEnding: CRLF}' \
+    '
+  "newLineKind": "crlf",
+  "clangFormat": { "BasedOnStyle": "LLVM" }'
+  [[ "$output" == *$'\r\n'* ]]
+
+  # an explicit LineEnding wins
+  assert_matches_clang_format \
+    "$lf_path" \
+    '{BasedOnStyle: LLVM, LineEnding: LF}' \
+    '
+  "newLineKind": "crlf",
+  "clangFormat": { "BasedOnStyle": "LLVM", "LineEnding": "LF" }'
+}

@@ -58,9 +58,14 @@ not set explicitly:
 | `lineWidth`   | `ColumnLimit`       |
 | `indentWidth` | `IndentWidth`       |
 | `useTabs`     | `UseTab`            |
+| `newLineKind` | `LineEnding`        |
 
 When `useTabs` is `true`, `TabWidth` is also set to the indent width unless
 `TabWidth` is set explicitly, so each indentation level is one tab.
+
+`newLineKind` maps `"lf"` and `"system"` to `LF` and `"crlf"` to `CRLF`.
+`"auto"` keeps clang-format's default (`DeriveLF`), which uses the line ending
+that is most common in the file.
 
 `clangFormat` wins over the global option when both are present.
 
