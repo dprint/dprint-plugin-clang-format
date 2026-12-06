@@ -204,9 +204,12 @@ bool parse_number_value(const llvm::json::Value &value, double &out) {
   return false;
 }
 
-void merge_global_options(const llvm::json::Object &global,
+// Returns true when `useTabs` turned tabs on and the tab width should follow
+// the resolved indent width, like it does in dprint's other plugins.
+bool merge_global_options(const llvm::json::Object &global,
                           llvm::json::Object &options,
                           std::vector<ConfigDiagnostic> &diagnostics) {
+  bool tab_width_from_indent = false;
   auto take_number = [&](llvm::StringRef global_key,
                          llvm::StringRef clang_key) {
     auto it = global.find(global_key);
@@ -234,10 +237,15 @@ void merge_global_options(const llvm::json::Object &global,
     } else {
       options["UseTab"] =
           use_tabs ? llvm::json::Value("Always") : llvm::json::Value("Never");
+      // clang-format's TabWidth stays 8 otherwise, so an indent of 2 or 4
+      // would be written with spaces until it reached 8 columns
+      tab_width_from_indent =
+          use_tabs && options.find("TabWidth") == options.end();
     }
   }
 
   (void)global.find("newLineKind");
+  return tab_width_from_indent;
 }
 
 void merge_object_options(const llvm::json::Object &source,
@@ -289,7 +297,8 @@ ResolveResult resolve_format_style(const llvm::json::Object &plugin,
     merge_object_options(*override_options, options, result.diagnostics);
   }
 
-  merge_global_options(global, options, result.diagnostics);
+  const bool tab_width_from_indent =
+      merge_global_options(global, options, result.diagnostics);
   reject_filesystem_dependent_style(options, result.diagnostics);
 
   result.resolved = options;
@@ -310,6 +319,11 @@ ResolveResult resolve_format_style(const llvm::json::Object &plugin,
   if (ec) {
     result.diagnostics.push_back({"clangFormat", ec.message()});
     return result;
+  }
+
+  if (tab_width_from_indent) {
+    result.style.TabWidth = result.style.IndentWidth;
+    result.resolved["TabWidth"] = static_cast<int64_t>(result.style.TabWidth);
   }
 
   result.valid = true;
