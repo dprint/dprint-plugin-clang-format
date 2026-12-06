@@ -434,11 +434,11 @@ void normalize_file_path() {
 // Returns false with `error` set when the override config is invalid.
 bool style_for_format(const RegisteredConfig &entry, std::string_view code,
                       clang::format::FormatStyle &style, std::string &error) {
-  std::vector<ConfigDiagnostic> diagnostics;
   llvm::json::Object override_options;
   const llvm::json::Object *override_ptr = nullptr;
 
   if (!override_config_json().empty()) {
+    std::vector<ConfigDiagnostic> diagnostics;
     if (!parse_override_payload(override_config_json(), override_options,
                                 diagnostics)) {
       error = diagnostics_to_message(diagnostics);
@@ -485,11 +485,9 @@ uint32_t format_inner(uint32_t config_id, uint32_t range_start,
   }
 
   clang::format::FormatStyle style;
-  std::string style_error;
-  const bool has_style = style_for_format(*entry, input, style, style_error);
+  const bool has_style = style_for_format(*entry, input, style, error_text());
   override_config_json().clear();
   if (!has_style) {
-    error_text() = std::move(style_error);
     return 2;
   }
 
