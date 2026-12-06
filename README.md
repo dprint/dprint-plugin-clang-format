@@ -59,6 +59,9 @@ not set explicitly:
 | `indentWidth` | `IndentWidth`       |
 | `useTabs`     | `UseTab`            |
 
+When `useTabs` is `true`, `TabWidth` is also set to the indent width unless
+`TabWidth` is set explicitly, so each indentation level is one tab.
+
 `clangFormat` wins over the global option when both are present.
 
 Note: The plugin does not understand clang-format's `.clang-format` files

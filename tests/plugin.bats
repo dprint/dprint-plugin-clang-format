@@ -144,6 +144,35 @@ assert_matches_clang_format() {
   [[ "$output" == *'"UseTab": "Never"'* ]]
 }
 
+@test "dprint CLI sets TabWidth to the indent width for useTabs" {
+  local source_path="third_party/llvm-project-23.1.7.src/libcxx/test/libcxx/algorithms/debug_less.pass.cpp"
+
+  assert_matches_clang_format \
+    "$source_path" \
+    '{BasedOnStyle: LLVM, IndentWidth: 4, UseTab: Always, TabWidth: 4}' \
+    '
+  "indentWidth": 4,
+  "useTabs": true,
+  "clangFormat": { "BasedOnStyle": "LLVM" }'
+
+  # without indentWidth, the tab width follows the style's IndentWidth
+  assert_matches_clang_format \
+    "$source_path" \
+    '{BasedOnStyle: LLVM, UseTab: Always, TabWidth: 2}' \
+    '
+  "useTabs": true,
+  "clangFormat": { "BasedOnStyle": "LLVM" }'
+
+  # an explicit TabWidth wins
+  assert_matches_clang_format \
+    "$source_path" \
+    '{BasedOnStyle: LLVM, IndentWidth: 4, UseTab: Always, TabWidth: 8}' \
+    '
+  "indentWidth": 4,
+  "useTabs": true,
+  "clangFormat": { "BasedOnStyle": "LLVM", "TabWidth": 8 }'
+}
+
 @test "dprint CLI lets clangFormat config override globals" {
   config_path="$BATS_TEST_TMPDIR/dprint.json"
   write_config "$config_path" '
