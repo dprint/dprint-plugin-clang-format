@@ -173,6 +173,22 @@ assert_matches_clang_format() {
   "clangFormat": { "BasedOnStyle": "LLVM", "TabWidth": 8 }'
 }
 
+@test "dprint CLI uses the file's language for BasedOnStyle" {
+  local source_path="$BATS_TEST_TMPDIR/file.m"
+  cat > "$source_path" <<'OBJC'
+@interface Foo : NSObject
+- (void)doSomethingWithFirstArgument:(int)firstArgument secondArgument:(int)secondArgument;
+@end
+OBJC
+
+  # Google's Objective-C style has a ColumnLimit of 100 instead of 80
+  assert_matches_clang_format \
+    "$source_path" \
+    '{BasedOnStyle: Google}' \
+    '"clangFormat": { "BasedOnStyle": "Google" }'
+  [[ "$output" == *"(int)firstArgument secondArgument:(int)secondArgument;"* ]]
+}
+
 @test "dprint CLI lets clangFormat config override globals" {
   config_path="$BATS_TEST_TMPDIR/dprint.json"
   write_config "$config_path" '

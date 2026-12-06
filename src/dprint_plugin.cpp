@@ -283,12 +283,15 @@ struct ResolveResult {
   bool valid = false;
 };
 
-ResolveResult resolve_format_style(const llvm::json::Object &plugin,
-                                   const llvm::json::Object &global,
-                                   const llvm::json::Object *override_options) {
+ResolveResult
+resolve_format_style(const llvm::json::Object &plugin,
+                     const llvm::json::Object &global,
+                     const llvm::json::Object *override_options,
+                     clang::format::FormatStyle::LanguageKind language) {
   ResolveResult result;
-  result.style =
-      clang::format::getLLVMStyle(clang::format::FormatStyle::LK_Cpp);
+  // the base style needs the file's language before parsing, like native
+  // clang-format, because `BasedOnStyle` picks that language's predefined style
+  result.style = clang::format::getLLVMStyle(language);
 
   llvm::json::Object options;
   merge_object_options(plugin, options, result.diagnostics);
@@ -338,7 +341,8 @@ RegisteredConfig resolve_registered_config(uint32_t config_id,
   entry.plugin = plugin;
   entry.global = global;
 
-  ResolveResult resolved = resolve_format_style(plugin, global, nullptr);
+  ResolveResult resolved = resolve_format_style(
+      plugin, global, nullptr, clang::format::FormatStyle::LK_Cpp);
   entry.style = resolved.style;
   entry.valid = resolved.valid;
   entry.resolved_json = object_to_json(resolved.resolved);
@@ -427,17 +431,15 @@ clang::format::FormatStyle style_for_format(const RegisteredConfig &entry,
     }
   }
 
+  const clang::format::FormatStyle::LanguageKind language =
+      file_path().empty() ? clang::format::FormatStyle::LK_Cpp
+                          : clang::format::guessLanguage(file_path(), code);
   ResolveResult resolved =
-      resolve_format_style(entry.plugin, entry.global, override_ptr);
+      resolve_format_style(entry.plugin, entry.global, override_ptr, language);
   if (!resolved.valid) {
     return entry.style;
   }
-
-  clang::format::FormatStyle style = resolved.style;
-  if (!file_path().empty()) {
-    style.Language = clang::format::guessLanguage(file_path(), code);
-  }
-  return style;
+  return resolved.style;
 }
 
 uint32_t format_inner(uint32_t config_id, uint32_t range_start,
