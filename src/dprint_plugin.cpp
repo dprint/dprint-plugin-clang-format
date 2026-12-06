@@ -147,6 +147,19 @@ diagnostics_to_json(const std::vector<ConfigDiagnostic> &diagnostics) {
   return out;
 }
 
+std::string
+diagnostics_to_message(const std::vector<ConfigDiagnostic> &diagnostics) {
+  std::string out = "Invalid config:";
+  for (const auto &diagnostic : diagnostics) {
+    out += "\n  ";
+    out += diagnostic.message;
+    out += " (";
+    out += diagnostic.property_name;
+    out += ')';
+  }
+  return out;
+}
+
 std::string object_to_json(const llvm::json::Object &object) {
   llvm::json::Object copy = object;
   std::string out;
@@ -418,17 +431,20 @@ void normalize_file_path() {
   }
 }
 
-clang::format::FormatStyle style_for_format(const RegisteredConfig &entry,
-                                            std::string_view code) {
-  std::vector<ConfigDiagnostic> diagnostics;
+// Returns false with `error` set when the override config is invalid.
+bool style_for_format(const RegisteredConfig &entry, std::string_view code,
+                      clang::format::FormatStyle &style, std::string &error) {
   llvm::json::Object override_options;
   const llvm::json::Object *override_ptr = nullptr;
 
   if (!override_config_json().empty()) {
-    if (parse_override_payload(override_config_json(), override_options,
-                               diagnostics)) {
-      override_ptr = &override_options;
+    std::vector<ConfigDiagnostic> diagnostics;
+    if (!parse_override_payload(override_config_json(), override_options,
+                                diagnostics)) {
+      error = diagnostics_to_message(diagnostics);
+      return false;
     }
+    override_ptr = &override_options;
   }
 
   const clang::format::FormatStyle::LanguageKind language =
@@ -437,9 +453,11 @@ clang::format::FormatStyle style_for_format(const RegisteredConfig &entry,
   ResolveResult resolved =
       resolve_format_style(entry.plugin, entry.global, override_ptr, language);
   if (!resolved.valid) {
-    return entry.style;
+    error = diagnostics_to_message(resolved.diagnostics);
+    return false;
   }
-  return resolved.style;
+  style = std::move(resolved.style);
+  return true;
 }
 
 uint32_t format_inner(uint32_t config_id, uint32_t range_start,
@@ -466,8 +484,12 @@ uint32_t format_inner(uint32_t config_id, uint32_t range_start,
     return 2;
   }
 
-  clang::format::FormatStyle style = style_for_format(*entry, input);
+  clang::format::FormatStyle style;
+  const bool has_style = style_for_format(*entry, input, style, error_text());
   override_config_json().clear();
+  if (!has_style) {
+    return 2;
+  }
 
   llvm::StringRef format_file_name = file_path().empty()
                                          ? llvm::StringRef("<stdin>")

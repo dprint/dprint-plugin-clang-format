@@ -11,3 +11,14 @@ const result = formatter.formatText({
 
 // clang-format doesn't insert a final newline by default (InsertNewlineAtEOF)
 assert.strictEqual(result, "int main() { return 0; }");
+
+// an invalid override config is reported instead of being ignored
+assert.throws(
+  () =>
+    formatter.formatText({
+      filePath: "file.cpp",
+      fileText: "int main(){return 0;}",
+      overrideConfig: { NotAClangFormatOption: true },
+    }),
+  /unsupported/,
+);
