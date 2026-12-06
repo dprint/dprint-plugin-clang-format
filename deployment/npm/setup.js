@@ -5,6 +5,10 @@ const args = process.argv.slice(2);
 const wasmPath = path.join(__dirname, "../../build/plugin.wasm");
 const targetPath = path.join(__dirname, "plugin.wasm");
 fs.copyFileSync(wasmPath, targetPath);
+fs.copyFileSync(
+  path.join(__dirname, "../../LICENSE"),
+  path.join(__dirname, "LICENSE"),
+);
 
 if (args.length > 0) {
   // update the version based on the first argument

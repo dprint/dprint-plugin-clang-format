@@ -83,6 +83,21 @@ ExternalProject_Add(llvm_libformat
   BUILD_BYPRODUCTS ${REQUIRED_LIBFORMAT_ARCHIVES}
 )
 
+# embed the full license text so `dprint license` can show it
+set(DPRINT_PLUGIN_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${PROJECT_SOURCE_DIR}/LICENSE"
+)
+file(READ "${PROJECT_SOURCE_DIR}/LICENSE" DPRINT_PLUGIN_LICENSE_TEXT)
+file(CONFIGURE
+  OUTPUT "${DPRINT_PLUGIN_GENERATED_DIR}/license_text.h"
+  CONTENT "#pragma once
+
+constexpr const char *license_text = R\"dprint_license(@DPRINT_PLUGIN_LICENSE_TEXT@)dprint_license\";
+"
+  @ONLY
+)
+
 add_executable(plugin
   src/dprint_plugin.cpp
   src/wasm_allocator.c
@@ -132,6 +147,7 @@ target_include_directories(plugin SYSTEM PRIVATE
 )
 
 target_include_directories(plugin PRIVATE
+  "${DPRINT_PLUGIN_GENERATED_DIR}"
   "${LLVM_SRC}/clang/include"
   "${LLVM_WASM_BUILD}/tools/clang/include"
   "${LLVM_WASM_BUILD}/include"

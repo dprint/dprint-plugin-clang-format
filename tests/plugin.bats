@@ -269,3 +269,15 @@ OBJC
   "newLineKind": "crlf",
   "clangFormat": { "BasedOnStyle": "LLVM", "LineEnding": "LF" }'
 }
+
+@test "dprint CLI shows the plugin's full license text" {
+  config_path="$BATS_TEST_TMPDIR/dprint.json"
+  write_config "$config_path" '
+  "clangFormat": {}'
+
+  run dprint license --config "$config_path" --config-discovery=false
+
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Apache License"* ]]
+  [[ "$output" == *"LLVM Exceptions"* ]]
+}
