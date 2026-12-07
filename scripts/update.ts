@@ -1,10 +1,12 @@
 /**
- * This script checks for any clang-format (LLVM) updates and then
- * automatically publishes a new version of the plugin if so.
+ * Checks for a clang-format (LLVM) update and, when there is one, bumps the
+ * LLVM version and runs the checks. It doesn't commit or publish anything: the
+ * daily maintenance automation runs this locally and does the fixing, review,
+ * PR, and release itself.
+ *
+ * Exits with 1 when the checks fail after a bump.
  */
 import { $, semver } from "automation";
-import { aiFixLlvmUpdate } from "./ai_fix.ts";
-import { publishRelease } from "./publish_release.ts";
 
 const rootDirPath = $.path(import.meta.dirname!).parentOrThrow();
 
@@ -49,54 +51,23 @@ const isPatchBump = isSameMinor(currentVersion, latestVersion);
 await updateLlvmVersion(currentVersion, latestVersion);
 await $`mise exec --no-deps -- pixi lock`.cwd(rootDirPath);
 
-// Verify the update. A clean patch bump publishes exactly as before. A minor or
-// major bump always gets an AI review (LLVM may have changed something the
-// checks don't cover), and a patch bump that fails the checks gets an AI fix
-// attempt.
 $.logStep("Running checks (build + test + hygiene)...");
 const checks = await runChecks();
-
-if (!isPatchBump || !checks.passed) {
-  if (checks.passed) {
-    $.logStep("Minor LLVM update — running AI review...");
-  } else {
-    $.logStep("Update failed the checks — running AI fix...");
-  }
-  await aiFixLlvmUpdate({
-    isPatchBump,
-    fromVersion: currentVersion,
-    toVersion: latestVersion,
-    checksPassed: checks.passed,
-    // hand the failing output to the AI so it can go straight to fixing
-    // instead of re-running the checks just to rediscover the errors.
-    checkOutput: checks.output,
-  });
-
-  // the AI must leave the project in a passing state, otherwise fail the
-  // workflow (nothing gets published and the maintainer is notified).
-  $.logStep("Re-running checks after AI changes...");
-  await assertChecks();
+const summary = `Updated LLVM ${currentVersion} -> ${latestVersion} (${
+  isPatchBump ? "patch" : "minor"
+}).`;
+if (!checks.passed) {
+  $.log(checks.output);
+  $.logError("Error", `${summary} Checks failed.`);
+  Deno.exit(1);
 }
-
-if (Deno.args.includes("--skip-publish")) {
-  Deno.exit(0);
-}
-
-$.logStep("Committing clang-format version bump commit...");
-await $`git add .`;
-const message = `${
-  isPatchBump ? "fix" : "feat"
-}: update to clang-format ${latestVersion}`;
-await $`git commit -m ${message}`;
-
-// release
-await publishRelease(isPatchBump ? "patch" : "minor");
+$.log(`${summary} Checks passed.`);
 
 // the checks that must pass before publishing. `mise run test` configures and
 // builds the plugin (fetching and patching the new LLVM source first) and then
 // runs the Bats tests, which compare the plugin with the native clang-format.
-// `inheritPiped` + `captureCombined` streams the output to the CI log live
-// while also capturing it so a failure can be handed to the AI.
+// `inheritPiped` + `captureCombined` streams the output live while also
+// capturing it so the failures can be printed again at the end.
 async function runChecks(): Promise<{ passed: boolean; output: string }> {
   const results = [];
   for (const command of checkCommands()) {
@@ -115,14 +86,6 @@ function capture(command: ReturnType<typeof $>) {
     .stderr("inheritPiped")
     .captureCombined()
     .noThrow();
-}
-
-// same checks as `runChecks`, but throws on the first failure so the workflow
-// aborts before anything is committed, tagged, or published.
-async function assertChecks(): Promise<void> {
-  for (const command of checkCommands()) {
-    await command();
-  }
 }
 
 // a function (not a top-level const) so it is hoisted -- `runChecks` is called

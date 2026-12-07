@@ -12,8 +12,8 @@ LLVM/Clang LibFormat.
 - `CMakeLists.txt` configures the `wasm32-unknown-unknown` plugin link and
   drives the nested LLVM native-tool and Wasm LibFormat builds.
 - `scripts/` contains focused helper scripts that are still useful outside mise
-  task bodies, plus the Deno release automation: `update.ts` (daily LLVM
-  update), `ai_fix.ts` (Codex fixer and reviewer for updates),
+  task bodies, plus the Deno release automation: `update.ts` (bumps LLVM to the
+  latest release and runs the checks, used by the daily update automation),
   `publish_release.ts` (bumps the plugin version and tags a release), and
   `generateReleaseNotes.ts`.
 - `tests/` contains Bats integration tests that exercise the plugin through
