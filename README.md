@@ -5,7 +5,7 @@
 
 Adapter for [clang-format](https://clang.llvm.org/docs/ClangFormat.html) for use
 as a formatting plugin in [dprint](https://github.com/dprint/dprint). It formats
-C, C++, and Objective-C.
+C, C++, Objective-C, Protocol Buffers, and protobuf text format.
 
 ## Install
 
@@ -22,7 +22,13 @@ Note: You do not need clang-format installed globally as dprint will run
 clang-format from the .wasm file in a sandboxed environment.
 
 The plugin formats files with these extensions: `.c`, `.cc`, `.cpp`, `.cxx`,
-`.h`, `.hh`, `.hpp`, `.hxx`, `.m`, `.mm`.
+`.h`, `.hh`, `.hpp`, `.hxx`, `.m`, `.mm`, `.proto`, `.txtpb`, `.textproto`,
+`.textpb`, `.asciipb`.
+
+The language comes from the file's extension, like with clang-format. Protobuf
+text format files named `*.pb.txt` aren't matched because dprint only sees the
+`.txt` extension. Add them with an
+[association](https://dprint.dev/config/#associations) if you use that naming.
 
 ## Configuration
 
