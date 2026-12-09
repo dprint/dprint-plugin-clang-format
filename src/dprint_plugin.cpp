@@ -37,7 +37,8 @@ constexpr const char *plugin_help_url =
 constexpr const char *plugin_update_url =
     "https://plugins.dprint.dev/dprint/dprint-plugin-clang-format/latest.json";
 constexpr const char *plugin_file_extensions_json =
-    "[\"c\",\"cc\",\"cpp\",\"cxx\",\"h\",\"hh\",\"hpp\",\"hxx\",\"m\",\"mm\"]";
+    "[\"asciipb\",\"c\",\"cc\",\"cpp\",\"cxx\",\"h\",\"hh\",\"hpp\",\"hxx\","
+    "\"m\",\"mm\",\"proto\",\"textpb\",\"textproto\",\"txtpb\"]";
 
 struct RegisteredConfig {
   uint32_t id = 0;

@@ -13,6 +13,7 @@
     "c",
     "cpp",
     "objective-c",
+    "protobuf",
     "code",
     "formatter",
     "dprint"

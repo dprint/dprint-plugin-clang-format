@@ -189,6 +189,37 @@ OBJC
   [[ "$output" == *"(int)firstArgument secondArgument:(int)secondArgument;"* ]]
 }
 
+@test "dprint CLI formats protobuf files" {
+  local source_path="$BATS_TEST_TMPDIR/file.proto"
+  cat > "$source_path" <<'PROTO'
+syntax="proto3";
+message Foo{optional int32 a=1[deprecated=true];repeated string b=2;}
+PROTO
+
+  assert_matches_clang_format \
+    "$source_path" \
+    '{BasedOnStyle: LLVM}' \
+    '"clangFormat": { "BasedOnStyle": "LLVM" }'
+  # the proto style spaces the inside of field option brackets, unlike C++
+  [[ "$output" == *"optional int32 a = 1 [ deprecated = true ];"* ]]
+}
+
+@test "dprint CLI formats protobuf text format files" {
+  local extension
+  for extension in txtpb textproto textpb asciipb; do
+    local source_path="$BATS_TEST_TMPDIR/file.$extension"
+    cat > "$source_path" <<'TEXTPROTO'
+name:"x" items{id:1 tags:["a","b"]}
+TEXTPROTO
+
+    assert_matches_clang_format \
+      "$source_path" \
+      '{BasedOnStyle: LLVM}' \
+      '"clangFormat": { "BasedOnStyle": "LLVM" }'
+    [[ "$output" == *"  id : 1"* ]]
+  done
+}
+
 @test "dprint CLI lets clangFormat config override globals" {
   config_path="$BATS_TEST_TMPDIR/dprint.json"
   write_config "$config_path" '
