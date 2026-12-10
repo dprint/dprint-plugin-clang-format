@@ -91,8 +91,8 @@ const buildJob = job("build", {
       run: [
         "# update config schema to have version",
         `sed -i 's/dprint-plugin-${pluginName}\\/0.0.0/dprint-plugin-${pluginName}\\/${getTagVersion.outputs.TAG_VERSION}/' deployment/schema.json`,
-        "# add the overview of the plugin's page on dprint.dev",
-        "jq --rawfile overview deployment/overview.md '. + {\"x-overview\": $overview}' deployment/schema.json > schema.tmp.json && mv schema.tmp.json deployment/schema.json",
+        "# add the overview of the plugin's page on dprint.dev, with this version in its npm specifier",
+        "jq --rawfile overview deployment/overview.md '(.[\"$id\"] | split(\"/\")[-2]) as $version | . + {\"x-overview\": ($overview | gsub(\"npm:@dprint/clang-format@x\\\\.x\\\\.x\"; \"npm:@dprint/clang-format@\\($version)\"))}' deployment/schema.json > schema.tmp.json && mv schema.tmp.json deployment/schema.json",
         "# create release notes",
         `deno run -A ./scripts/generateReleaseNotes.ts ${getTagVersion.outputs.TAG_VERSION} > \${{ github.workspace }}-CHANGELOG.txt`,
       ],
