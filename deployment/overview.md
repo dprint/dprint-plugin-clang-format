@@ -5,7 +5,7 @@ text format code via a Wasm build of
 Formats .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .m, .mm, .proto, .txtpb,
 .textproto, .textpb, and .asciipb files.
 
-## Install and Setup
+## Install and setup
 
 In your project's directory with a dprint.json file, run:
 
@@ -16,7 +16,7 @@ dprint add clang-format
 This will update your config file to have an entry for the plugin. Then
 optionally specify a `"clangFormat"` property to add configuration:
 
-```json
+```jsonc
 {
   "clangFormat": {
     // clang-format's config goes here
