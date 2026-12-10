@@ -4,6 +4,40 @@
   "title": "dprint clang-format plugin configuration",
   "description": "clang-format options using clang-format YAML option names represented as JSON. Unknown or invalid options are reported by clang-format during dprint configuration resolution.",
   "type": "object",
+  "x-plugin": {
+    "displayName": "clang-format",
+    "description": "clang-format (C/C++/Objective-C/Protobuf) wrapper plugin.",
+    "keywords": [
+      "c",
+      "c++",
+      "cpp",
+      "objective-c",
+      "objc",
+      "protobuf",
+      "proto",
+      "textproto",
+      "clang",
+      "clang-format"
+    ],
+    "configKey": "clangFormat",
+    "fileExtensions": [
+      "c",
+      "cc",
+      "cpp",
+      "cxx",
+      "h",
+      "hh",
+      "hpp",
+      "hxx",
+      "m",
+      "mm",
+      "proto",
+      "txtpb",
+      "textproto"
+    ],
+    "configExcludes": []
+  },
+  "x-overview": "Wrapper plugin that formats C, C++, Objective-C, Protocol Buffers, and protobuf text format code via a Wasm build of [clang-format](https://clang.llvm.org/docs/ClangFormat.html).\n\nFormats .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .hxx, .m, .mm, .proto, .txtpb, .textproto, .textpb, and .asciipb files.\n\n## Install and Setup\n\nIn your project's directory with a dprint.json file, run:\n\n```shellsession\ndprint add clang-format\n```\n\nThis will update your config file to have an entry for the plugin. Then optionally specify a `\"clangFormat\"` property to add configuration:\n\n```json\n{\n  \"clangFormat\": {\n    // clang-format's config goes here\n  },\n  \"plugins\": [\n    \"npm:@dprint/clang-format@x.x.x\"\n  ]\n}\n```\n",
   "x-playground": {
     "input": [
       "#include <string>",
