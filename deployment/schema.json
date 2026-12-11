@@ -4,6 +4,39 @@
   "title": "dprint clang-format plugin configuration",
   "description": "clang-format options using clang-format YAML option names represented as JSON. Unknown or invalid options are reported by clang-format during dprint configuration resolution.",
   "type": "object",
+  "x-plugin": {
+    "displayName": "clang-format",
+    "description": "clang-format (C/C++/Objective-C/Protobuf) wrapper plugin.",
+    "keywords": [
+      "c",
+      "c++",
+      "cpp",
+      "objective-c",
+      "objc",
+      "protobuf",
+      "proto",
+      "textproto",
+      "clang",
+      "clang-format"
+    ],
+    "configKey": "clangFormat",
+    "fileExtensions": [
+      "c",
+      "cc",
+      "cpp",
+      "cxx",
+      "h",
+      "hh",
+      "hpp",
+      "hxx",
+      "m",
+      "mm",
+      "proto",
+      "txtpb",
+      "textproto"
+    ],
+    "configExcludes": []
+  },
   "x-playground": {
     "input": [
       "#include <string>",

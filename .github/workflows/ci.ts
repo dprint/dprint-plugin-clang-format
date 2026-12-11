@@ -89,8 +89,8 @@ const buildJob = job("build", {
       name: "Pre-release",
       if: isTag,
       run: [
-        "# update config schema to have version",
-        `sed -i 's/dprint-plugin-${pluginName}\\/0.0.0/dprint-plugin-${pluginName}\\/${getTagVersion.outputs.TAG_VERSION}/' deployment/schema.json`,
+        "# set the version of the config schema and add the overview of the plugin's page on dprint.dev",
+        `deno run -A --minimum-dependency-age=0 jsr:@dprint/automation@0.16.0/tasks/release-schema deployment/schema.json ${getTagVersion.outputs.TAG_VERSION} --npm @dprint/clang-format`,
         "# create release notes",
         `deno run -A ./scripts/generateReleaseNotes.ts ${getTagVersion.outputs.TAG_VERSION} > \${{ github.workspace }}-CHANGELOG.txt`,
       ],
