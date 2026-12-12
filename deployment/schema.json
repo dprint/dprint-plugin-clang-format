@@ -33,7 +33,9 @@
       "mm",
       "proto",
       "txtpb",
-      "textproto"
+      "textproto",
+      "textpb",
+      "asciipb"
     ],
     "configExcludes": []
   },
