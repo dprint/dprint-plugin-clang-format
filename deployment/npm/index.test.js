@@ -20,5 +20,5 @@ assert.throws(
       fileText: "int main(){return 0;}",
       overrideConfig: { NotAClangFormatOption: true },
     }),
-  /unsupported/,
+  /unknown key 'NotAClangFormatOption'/,
 );

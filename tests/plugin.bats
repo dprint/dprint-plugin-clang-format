@@ -256,7 +256,43 @@ TEXTPROTO
   run dprint output-resolved-config --config "$config_path" --config-discovery=false
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *"unsupported (clangFormat)"* ]]
+  [[ "$output" == *"unknown key 'NotAClangFormatOption' at \"NotAClangFormatOption\": true (clangFormat)"* ]]
+}
+
+@test "dprint CLI says which clangFormat option has an invalid value" {
+  config_path="$BATS_TEST_TMPDIR/dprint.json"
+
+  write_config "$config_path" '
+  "clangFormat": { "BasedOnStyle": "LLVM", "IndentWidth": "wide", "UseTab": "Never" }'
+  run dprint output-resolved-config --config "$config_path" --config-discovery=false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid number at \"IndentWidth\": \"wide\" (clangFormat)"* ]]
+
+  write_config "$config_path" '
+  "clangFormat": { "BreakBeforeBraces": "Sometimes" }'
+  run dprint output-resolved-config --config "$config_path" --config-discovery=false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unknown enumerated scalar at \"BreakBeforeBraces\": \"Sometimes\" (clangFormat)"* ]]
+
+  write_config "$config_path" '
+  "clangFormat": { "BasedOnStyle": "NotAStyle" }'
+  run dprint output-resolved-config --config "$config_path" --config-discovery=false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Unknown value for BasedOnStyle: NotAStyle at \"BasedOnStyle\": \"NotAStyle\" (clangFormat)"* ]]
+
+  # nested options are on their own lines too
+  write_config "$config_path" '
+  "clangFormat": { "SpaceBeforeParens": "Custom", "SpaceBeforeParensOptions": { "AfterControlStatements": "maybe" } }'
+  run dprint output-resolved-config --config "$config_path" --config-discovery=false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid boolean at \"AfterControlStatements\": \"maybe\" (clangFormat)"* ]]
+
+  # an item in an array isn't a whole property, so its line isn't shown
+  write_config "$config_path" '
+  "clangFormat": { "IndentWidth": [1, 2] }'
+  run dprint output-resolved-config --config "$config_path" --config-discovery=false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid number (clangFormat)"* ]]
 }
 
 @test "dprint CLI rejects filesystem-dependent style discovery" {

@@ -5,6 +5,7 @@
 
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/JSON.h"
+#include "llvm/Support/SourceMgr.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include "license_text.h"
@@ -177,9 +178,33 @@ std::string options_to_config_text(const llvm::json::Object &options,
   llvm::json::Object copy = options;
   std::string out;
   llvm::raw_string_ostream stream(out);
-  stream << llvm::json::Value(std::move(copy));
+  // one property per line, so the line of a parse error shows which one it is
+  llvm::json::OStream(stream, /*IndentSize=*/2)
+      .value(llvm::json::Value(std::move(copy)));
   stream.flush();
   return out;
+}
+
+// LLVM's YAML parser reports why a config is invalid here rather than in the
+// returned error code, and otherwise prints it to stderr, which the plugin
+// doesn't have
+void collect_config_parse_message(const llvm::SMDiagnostic &diagnostic,
+                                  void *context) {
+  if (diagnostic.getKind() != llvm::SourceMgr::DK_Error) {
+    return;
+  }
+  std::string message = diagnostic.getMessage().str();
+  llvm::StringRef line = diagnostic.getLineContents().trim();
+  line.consume_back(",");
+  // only a whole property says where the error is, not the line opening an
+  // object or array, or an item in an array
+  if (line.starts_with("\"") && line.contains("\": ") && !line.ends_with("{") &&
+      !line.ends_with("[")) {
+    message += " at ";
+    message.append(line.data(), line.size());
+  }
+  static_cast<std::vector<std::string> *>(context)->push_back(
+      std::move(message));
 }
 
 bool parse_bool_value(const llvm::json::Value &value, bool &out) {
@@ -346,10 +371,18 @@ resolve_format_style(const llvm::json::Object &plugin,
     return result;
   }
 
-  const std::error_code ec =
-      clang::format::parseConfiguration(config_text, &result.style);
+  std::vector<std::string> parse_messages;
+  const std::error_code ec = clang::format::parseConfiguration(
+      llvm::MemoryBufferRef(config_text, "clangFormat"), &result.style,
+      /*AllowUnknownOptions=*/false, collect_config_parse_message,
+      &parse_messages);
   if (ec) {
-    result.diagnostics.push_back({"clangFormat", ec.message()});
+    if (parse_messages.empty()) {
+      result.diagnostics.push_back({"clangFormat", ec.message()});
+    }
+    for (auto &message : parse_messages) {
+      result.diagnostics.push_back({"clangFormat", std::move(message)});
+    }
     return result;
   }
 
