@@ -196,9 +196,12 @@ void collect_config_parse_message(const llvm::SMDiagnostic &diagnostic,
   std::string message = diagnostic.getMessage().str();
   llvm::StringRef line = diagnostic.getLineContents().trim();
   line.consume_back(",");
-  if (!line.empty()) {
+  // only a whole property says where the error is, not the line opening an
+  // object or array, or an item in an array
+  if (line.starts_with("\"") && line.contains("\": ") && !line.ends_with("{") &&
+      !line.ends_with("[")) {
     message += " at ";
-    message += line.str();
+    message.append(line.data(), line.size());
   }
   static_cast<std::vector<std::string> *>(context)->push_back(
       std::move(message));

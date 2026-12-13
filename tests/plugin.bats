@@ -286,6 +286,13 @@ TEXTPROTO
   run dprint output-resolved-config --config "$config_path" --config-discovery=false
   [ "$status" -eq 1 ]
   [[ "$output" == *"invalid boolean at \"AfterControlStatements\": \"maybe\" (clangFormat)"* ]]
+
+  # an item in an array isn't a whole property, so its line isn't shown
+  write_config "$config_path" '
+  "clangFormat": { "IndentWidth": [1, 2] }'
+  run dprint output-resolved-config --config "$config_path" --config-discovery=false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid number (clangFormat)"* ]]
 }
 
 @test "dprint CLI rejects filesystem-dependent style discovery" {
